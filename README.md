@@ -13,7 +13,8 @@ BepInEx 5, [Valheim Plus (Grantapher)](https://github.com/Grantapher/ValheimPlus
 [Item Drawers (mkz)](https://www.nexusmods.com/valheim/mods/854).
 
 ## Install
-Build it (see below) and put `ItemDrawersVPlusBridge.dll` in `BepInEx/plugins/ItemDrawersVPlusBridge/`.
+Download the zip from [Releases](https://github.com/Graphitek/ItemDrawersVPlusBridge/releases). In Vortex, use
+Install From File, then enable and deploy it. Without a mod manager, extract the zip into `BepInEx/plugins/`.
 
 ## Settings
 `BepInEx/config/graph.itemdrawersvplusbridge.cfg`, created on first start. Each station has `PullFromDrawers` and/or
@@ -30,3 +31,6 @@ In multiplayer, every player needs the plugin and the same settings.
 The build uses the game and mod DLLs from your own install; none are included here.
 Set `ValheimDir` (`-p:ValheimDir=...`) if the game is not in `D:\Steam\steamapps\common\Valheim`,
 and pass the same folder to `run_on_game_mono.py`.
+
+## License
+[MIT](LICENSE)
