@@ -21,7 +21,8 @@ static class Program
         string[] dirs =
         {
             root + @"\BepInEx\core", root + @"\valheim_Data\Managed",
-            root + @"\BepInEx\plugins\ValheimPlus", root + @"\BepInEx\plugins\itemdrawers"
+            root + @"\BepInEx\plugins\ValheimPlus", root + @"\BepInEx\plugins\itemdrawers",
+            root + @"\BepInEx\plugins\Jotunn"
         };
         AppDomain.CurrentDomain.AssemblyResolve += (s, a) => dirs
             .Select(d => Path.Combine(d, new AssemblyName(a.Name).Name + ".dll"))
@@ -180,6 +181,7 @@ static class Tests
 
         File.Delete(cfg);
         File.Delete(cfg + ".core");
+        SyncTests.Run();
         return Program.Result();
     }
 }

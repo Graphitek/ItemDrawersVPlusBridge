@@ -16,6 +16,7 @@
     <Reference Include="$(Managed)\UnityEngine.UI.dll" Private="false" />
     <Reference Include="$(Managed)\assembly_valheim.dll" Private="false" />
     <Reference Include="$(Managed)\assembly_utils.dll" Private="false" />
+    <Reference Include="$(Plugins)\Jotunn\Jotunn.dll" Private="false" />
     <Reference Include="$(Plugins)\itemdrawers\itemdrawers.dll" Private="false" />
   </ItemGroup>
 </Project>

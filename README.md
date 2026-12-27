@@ -9,7 +9,7 @@ Built against Valheim Plus 10.4.0.0 and Item Drawers 0.5.8.
 - Crafting and building from drawers through Valheim Plus stays off.
 
 ## Requirements
-BepInEx 5, [Valheim Plus (Grantapher)](https://github.com/Grantapher/ValheimPlus) and
+BepInEx 5, [Jotunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/), [Valheim Plus (Grantapher)](https://github.com/Grantapher/ValheimPlus) and
 [Item Drawers (mkz)](https://www.nexusmods.com/valheim/mods/854).
 
 ## Install
@@ -21,7 +21,14 @@ Install From File, then enable and deploy it. Without a mod manager, extract the
 `DepositToDrawers`. Range, wards, `autoFuel` and `autoDeposit` are still set in Valheim Plus, and a station switched off
 there stays off. Drawer coal always counts towards the kiln's `stopAutoFuelThreshold`.
 
-In multiplayer, every player needs the plugin and the same settings.
+## Multiplayer
+The host's (or dedicated server's) settings apply to everyone, through [Jotunn](https://github.com/Valheim-Modding/Jotunn).
+
+- They arrive when you join. Your own settings file is kept and used again after you leave.
+- Only the host and players on the server's admin list can change settings while connected, and a change reaches everyone at once.
+- The server and every player need this mod with the same major and minor version, or the connection is refused.
+- A dedicated server also needs Jotunn, Valheim Plus and Item Drawers. After editing its settings file, restart it.
+- Range, `autoFuel` and `autoDeposit` are sent by Valheim Plus itself. Keep `serverSyncsConfig` and `enforceMod` on there.
 
 ## Build and test
     dotnet build src -c Release

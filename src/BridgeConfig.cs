@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
+using Jotunn.Utils;
 using UnityEngine;
 
 namespace ItemDrawersVPlusBridge
@@ -33,7 +34,7 @@ namespace ItemDrawersVPlusBridge
         public static void Bind(ConfigFile config)
         {
             Stations.Clear();
-            enabled = config.Bind("General", "Enabled", true,
+            enabled = Synced(config, "General", "Enabled",
                 "Lets Valheim Plus stations use item drawers. Range, wards and autoFuel/autoDeposit are still set in Valheim Plus.");
 
             foreach (string name in new[]
@@ -48,14 +49,19 @@ namespace ItemDrawersVPlusBridge
                 Add(config, name, false, true);
         }
 
+        // Admin only: Jotunn makes everyone use the host's value.
+        private static ConfigEntry<bool> Synced(ConfigFile config, string section, string key, string description) =>
+            config.Bind(section, key, true, new ConfigDescription(description + " Set by the host in multiplayer.", null,
+                new ConfigurationManagerAttributes { IsAdminOnly = true }));
+
         private static void Add(ConfigFile config, string name, bool pull, bool deposit)
         {
             var station = new Station();
             if (pull)
-                station.Pull = config.Bind(name, "PullFromDrawers", true,
+                station.Pull = Synced(config, name, "PullFromDrawers",
                     "Take materials and fuel from drawers. Only has an effect when Valheim Plus feeds this station.");
             if (deposit)
-                station.Deposit = config.Bind(name, "DepositToDrawers", true,
+                station.Deposit = Synced(config, name, "DepositToDrawers",
                     "Put output in drawers labelled with that item. Only has an effect when Valheim Plus autoDeposit is on for it.");
             Stations[name] = station;
         }

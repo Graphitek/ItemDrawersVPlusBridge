@@ -4,13 +4,17 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
+using Jotunn.Utils;
 using UnityEngine;
 
 namespace ItemDrawersVPlusBridge
 {
-    [BepInPlugin(Guid, "Item Drawers - Valheim Plus Bridge", "1.0.0")]
+    [BepInPlugin(Guid, "Item Drawers - Valheim Plus Bridge", "1.1.0")]
     [BepInDependency("org.bepinex.plugins.valheim_plus")]
     [BepInDependency("mkz.itemdrawers")]
+    [BepInDependency(Jotunn.Main.ModGuid)]
+    [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
+    [SynchronizationMode(AdminOnlyStrictness.Always)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "graph.itemdrawersvplusbridge";
@@ -24,6 +28,7 @@ namespace ItemDrawersVPlusBridge
         {
             Log = Logger;
             BridgeConfig.Bind(Config);
+            ConfigSync.Start(Config);
 
             var harmony = new Harmony(Guid);
             try
@@ -42,6 +47,7 @@ namespace ItemDrawersVPlusBridge
 
         private void Update()
         {
+            ConfigSync.Update();
             if (Pending.Count == 0 || Time.time - LastRegistered < 5f) return;
 
             List<DrawerContainer> drawers = Pending.Where(d => d).ToList();
