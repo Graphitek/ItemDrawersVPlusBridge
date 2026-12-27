@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace ItemDrawersVPlusBridge
 {
-    [BepInPlugin(Guid, "Item Drawers - Valheim Plus Bridge", "1.1.0")]
+    [BepInPlugin(Guid, "Item Drawers - Valheim Plus Bridge", "1.1.1")]
     [BepInDependency("org.bepinex.plugins.valheim_plus")]
     [BepInDependency("mkz.itemdrawers")]
     [BepInDependency(Jotunn.Main.ModGuid)]

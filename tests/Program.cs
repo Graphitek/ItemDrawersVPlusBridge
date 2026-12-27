@@ -49,6 +49,8 @@ static class Stubs
     public static int Claims, Saves;
     public static bool Skip() => false;
     public static bool IsOwner(ref bool __result) { __result = Owner; return false; }
+    public static bool Valid = true;
+    public static bool IsValid(ref bool __result) { __result = Valid; return false; }
     public static bool Claim() { Claims++; Owner = true; return false; }
     public static bool Save() { Saves++; return false; }
     public static bool MaxItems(ref int __result) { __result = 9999; return false; }
@@ -109,10 +111,11 @@ static class Tests
         Assembly.LoadFrom(root + @"\BepInEx\plugins\ValheimPlus\ValheimPlus.dll");
         var h = new Harmony("bridge.test");
         ItemDrawersVPlusBridge.Bridge.Install(h);
-        Program.Check("all patches applied to installed DLLs: " + h.GetPatchedMethods().Count(), h.GetPatchedMethods().Count() == 12);
+        Program.Check("all patches applied to installed DLLs: " + h.GetPatchedMethods().Count(), h.GetPatchedMethods().Count() == 13);
 
         var stubs = new Harmony("stubs");
         Stub(stubs, typeof(ZNetView), "IsOwner", nameof(Stubs.IsOwner));
+        Stub(stubs, typeof(ZNetView), "IsValid", nameof(Stubs.IsValid));
         Stub(stubs, typeof(ZNetView), "ClaimOwnership", nameof(Stubs.Claim));
         Stub(stubs, typeof(DrawerContainer), "Load", nameof(Stubs.Skip));
         Stub(stubs, typeof(DrawerContainer), "Save", nameof(Stubs.Save));
@@ -167,6 +170,41 @@ static class Tests
         Program.Check("deposit: partial fit leaves the rest", !nearly.GetInventory().AddItem(five) && five.m_stack == 3 && Quantity(nearly) == 9999);
         Call("EndDeposit");
         Program.Check("outside deposits: game behaviour untouched", !Drawer("coal", 0).GetInventory().HaveItem("coal"));
+
+        // Emptied by a player: Item Drawers leaves an entry with a count of 0.
+        var meat = Drawer("meat", 2);
+        void SetCount(DrawerContainer d, int n)
+        {
+            Quantity(d) = n;
+            AccessTools.Method(typeof(DrawerContainer), "UpdateInventory").Invoke(d, null);
+        }
+        Call("RememberForCooking", new List<Container> { meat });
+        SetCount(meat, 0);
+        Program.Check("cooking: an emptied drawer would otherwise look stocked", meat.GetInventory().HaveItem("meat"));
+        Call("BeginCooking");
+        Program.Check("cooking: no free food from an emptied drawer", !meat.GetInventory().HaveItem("meat"));
+        SetCount(meat, 2);
+        Program.Check("cooking: a stocked drawer still works", meat.GetInventory().HaveItem("meat") && !meat.GetInventory().HaveItem("fish"));
+        Stubs.Valid = false;
+        Program.Check("cooking: no free food from a destroyed drawer", !meat.GetInventory().HaveItem("meat"));
+        Call("EndCooking");
+
+        var gonePull = new List<Container> { meat, chest };
+        var goneDeposit = new List<Container> { meat, chest };
+        Call("FilterPull", gonePull, true);
+        Call("FilterDeposit", goneDeposit, true);
+        Program.Check("destroyed drawer: no pull or deposit", gonePull.Count == 1 && goneDeposit.Count == 1);
+        Stubs.Valid = true;
+
+        // Relabelled: cleared with the hotkey, then given another item.
+        var relabelled = Drawer("coal", 0);
+        AccessTools.Method(typeof(DrawerContainer), "Clear").Invoke(relabelled, null);
+        Call("BeginDeposit");
+        Call("FilterDeposit", new List<Container> { relabelled }, true);
+        Program.Check("relabelled: cleared drawer takes nothing", !relabelled.GetInventory().AddItem(Data("coal", 1)));
+        Item(relabelled) = Data("bar", 1);
+        Program.Check("relabelled: takes the new item, not the old", !relabelled.GetInventory().AddItem(Data("coal", 1)) && relabelled.GetInventory().AddItem(Data("bar", 1)) && Quantity(relabelled) == 1);
+        Call("EndDeposit");
 
         var off = new List<Container> { coal, chest };
         Call("FilterPull", off, false);

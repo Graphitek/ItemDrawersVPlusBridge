@@ -22,6 +22,11 @@ namespace ItemDrawersVPlusBridge
         private static readonly Dictionary<Inventory, DrawerContainer> DepositDrawers =
             new Dictionary<Inventory, DrawerContainer>();
 
+        private static bool cooking;
+        // Drawers in the search Valheim Plus keeps for cooking stations, which it reuses for a few seconds.
+        private static readonly Dictionary<Inventory, DrawerContainer> CookingDrawers =
+            new Dictionary<Inventory, DrawerContainer>();
+
         // Drawers left out of the last pull search, so their stock still counts towards Valheim Plus thresholds.
         private static List<Container> filteredSearch;
         private static readonly List<Container> HiddenDrawers = new List<Container>();
@@ -58,6 +63,9 @@ namespace ItemDrawersVPlusBridge
                          VPlusMethod(Classes + "SapCollectorDeposit", "Deposit"),
                      })
                 Patch(harmony, deposit, prefix: nameof(BeginDeposit), finalizer: nameof(EndDeposit));
+
+            Patch(harmony, VPlusMethod(Classes + "CookingStation_FindCookableItem_Transpiler", "PullCookableItemFromNearbyChests"),
+                prefix: nameof(BeginCooking), finalizer: nameof(EndCooking));
 
             Patch(harmony, Require(AccessTools.Method(typeof(Inventory), nameof(Inventory.HaveItem),
                 new[] { typeof(string), typeof(bool) }), "Inventory.HaveItem"), prefix: nameof(HaveItem));
@@ -107,10 +115,12 @@ namespace ItemDrawersVPlusBridge
         // Crafting, building and stacking keep ignoring drawers. Only cooking station food goes through this search.
         private static void PlayerSearch(GameObject target, List<Container> __result)
         {
+            if (cooking) CookingDrawers.Clear();
             if (__result == null || !__result.Exists(c => c is DrawerContainer)) return;
 
-            string section = target && target.TryGetComponent(out CookingStation _) ? BridgeConfig.SectionFor(target) : null;
+            string section = cooking ? BridgeConfig.SectionFor(target) : null;
             FilterPull(__result, BridgeConfig.Allows(section, deposit: false));
+            if (cooking) RememberForCooking(__result);
         }
 
         private static void MachineSearch(GameObject machine, List<Container> __result)
@@ -137,6 +147,17 @@ namespace ItemDrawersVPlusBridge
             FilterPull(__result, allowed);
         }
 
+        internal static void RememberForCooking(List<Container> chests)
+        {
+            foreach (Container chest in chests)
+                if (chest is DrawerContainer drawer)
+                    CookingDrawers[drawer.GetInventory()] = drawer;
+        }
+
+        // A drawer torn down this frame can still be found, but has already dropped its contents.
+        private static bool IsGone(Container container) =>
+            container is DrawerContainer drawer && (!drawer || !view(drawer) || !view(drawer).IsValid());
+
         internal static void FilterPull(List<Container> chests, bool allowed)
         {
             if (!allowed)
@@ -144,6 +165,8 @@ namespace ItemDrawersVPlusBridge
                 chests.RemoveAll(c => c is DrawerContainer);
                 return;
             }
+
+            chests.RemoveAll(IsGone);
 
             // Drawers refresh once a second. Catch up first, in case another player just changed one.
             foreach (Container chest in chests)
@@ -153,6 +176,7 @@ namespace ItemDrawersVPlusBridge
 
         internal static void FilterDeposit(List<Container> chests, bool allowed)
         {
+            chests.RemoveAll(IsGone);
             List<Container> drawers = chests.FindAll(c => c is DrawerContainer);
             chests.RemoveAll(c => c is DrawerContainer);
             if (!allowed) return;
@@ -175,6 +199,10 @@ namespace ItemDrawersVPlusBridge
             foreach (Container drawer in HiddenDrawers)
                 __result.AddRange(drawer.GetInventory().GetAllItems());
         }
+
+        private static void BeginCooking() => cooking = true;
+
+        private static void EndCooking() => cooking = false;
 
         private static void BeginDeposit()
         {
@@ -200,9 +228,19 @@ namespace ItemDrawersVPlusBridge
             if (!nview.IsOwner()) nview.ClaimOwnership();
         }
 
-        // An emptied drawer keeps its label but has an empty inventory. Report the label during deposits.
+        // Deposits: report the label, which an emptied drawer keeps.
+        // Cooking: an emptied drawer can hold an entry with a count of 0, and Valheim Plus cooks whatever this reports
+        // without checking that it got any. The same goes for a drawer destroyed since the last search.
         private static bool HaveItem(Inventory __instance, string name, ref bool __result)
         {
+            if (cooking)
+            {
+                if (!CookingDrawers.TryGetValue(__instance, out DrawerContainer source) ||
+                    !IsGone(source) && quantity(source) > 0) return true;
+                __result = false;
+                return false;
+            }
+
             if (DepositDrawers.Count == 0 || !DepositDrawers.TryGetValue(__instance, out DrawerContainer drawer)) return true;
             __result = Holds(drawer, name);
             return false;
