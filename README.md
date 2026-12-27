@@ -1,0 +1,32 @@
+# Item Drawers - Valheim Plus Bridge
+
+Lets Valheim Plus stations take materials and fuel from Item Drawers (mkz) and put their output in them.
+Built against Valheim Plus 10.4.0.0 and Item Drawers 0.5.8.
+
+- **Existing drawers work as they are.** Nothing is added to the save; removing the plugin restores the old behaviour.
+- Output only goes to drawers already labelled with that item (an emptied drawer keeps its label). Unlabelled drawers are never used.
+- Labelled drawers are filled before chests.
+- Crafting and building from drawers through Valheim Plus stays off.
+
+## Requirements
+BepInEx 5, [Valheim Plus (Grantapher)](https://github.com/Grantapher/ValheimPlus) and
+[Item Drawers (mkz)](https://www.nexusmods.com/valheim/mods/854).
+
+## Install
+Build it (see below) and put `ItemDrawersVPlusBridge.dll` in `BepInEx/plugins/ItemDrawersVPlusBridge/`.
+
+## Settings
+`BepInEx/config/graph.itemdrawersvplusbridge.cfg`, created on first start. Each station has `PullFromDrawers` and/or
+`DepositToDrawers`. Range, wards, `autoFuel` and `autoDeposit` are still set in Valheim Plus, and a station switched off
+there stays off. Drawer coal always counts towards the kiln's `stopAutoFuelThreshold`.
+
+In multiplayer, every player needs the plugin and the same settings.
+
+## Build and test
+    dotnet build src -c Release
+    dotnet build tests -c Release
+    python tests/run_on_game_mono.py
+
+The build uses the game and mod DLLs from your own install; none are included here.
+Set `ValheimDir` (`-p:ValheimDir=...`) if the game is not in `D:\Steam\steamapps\common\Valheim`,
+and pass the same folder to `run_on_game_mono.py`.
